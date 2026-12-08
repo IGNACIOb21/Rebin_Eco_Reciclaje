@@ -23,6 +23,7 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `12_tablas_panel.sql` | Fase 1 (F1-05): `nivel`, `sugerencia_punto`, `punto_qr` (QR y secreto rotable), `mision`, `meta_comuna`, validación de depósitos, moderación de comentarios, horario y contacto del punto. |
 | `13_funciones_panel.sql` | Fase 1 (F1-06): vista `saldo_usuario`, `saldo_de()` y funciones del panel (`api_revisar_reciclaje`, `api_validar_canje`, `api_cancelar_canje`, `api_repartir_puntos_comunidad`, `api_rotar_qr`). |
 | `14_seed_catalogos.sql` | Fase 1 (F1-07): roles, iconos de categorías, niveles y elementos de avatar por defecto. |
+| `15_puntos_cercanos.sql` | Deja en el repositorio la versión de `app_puntos_cercanos` que ya estaba en la nube: el mapa nunca muestra puntos fuera de servicio. |
 
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
@@ -38,11 +39,24 @@ supabase db query --linked --project-ref shkdlkbhpkbrfxemctdj -f <ruta absoluta>
 
 `datos_demo/datos_demo.sql` carga 6 usuarios, 30 puntos, reciclajes (algunos en revisión), canjes, reportes, calificaciones y 2 comunidades. **No se corre en la nube compartida** (tiene usuarios reales): es para una base local o de desarrollo. Volver a correrlo borra la demo anterior y la crea de nuevo.
 
-Para dejar una base de desarrollo desde cero (Supabase local con Docker):
+### Crear la base desde cero (F1-01)
 
-1. `supabase start` en una carpeta con el esquema base de Rebin (`backend/supabase/migrations/20261003035059_remote_schema.sql`) y `supabase db reset`.
-2. Correr en orden `00_tipos.sql` … `14_seed_catalogos.sql` contra esa base (`supabase db query -f <ruta>` sin `--linked`).
-3. Correr `datos_demo/datos_demo.sql`.
+`esquema_base.sql` es el volcado del esquema `public` de la nube (estructura, sin datos). `crear_base.ps1` lo corre junto con `00..15`, los datos demo y las pruebas, con un solo comando. Necesita Docker Desktop abierto:
+
+```powershell
+supabase start                                   # en una carpeta con supabase/config.toml (puede ser otra)
+.\crear_base.ps1 -Demo                           # desde esta carpeta
+```
+
+Para reiniciar la base de desarrollo: `supabase db reset` (la deja vacía) y volver a correr `.\crear_base.ps1 -Demo`. El script se niega a correr contra la nube.
+
+Para regenerar `esquema_base.sql` después de cambiar la nube (solo lee):
+
+```
+supabase db dump --linked --project-ref shkdlkbhpkbrfxemctdj -s public -f esquema_base.sql
+```
+
+(y volver a poner el comentario de cabecera).
 
 ## Administrador del panel
 
