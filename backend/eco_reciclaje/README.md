@@ -4,7 +4,7 @@ Proyecto Supabase `shkdlkbhpkbrfxemctdj` (us-east-1). Su esquema de 31 tablas en
 
 ## Orden de aplicación
 
-Todos son idempotentes (se pueden volver a correr). Ya están aplicados en la nube.
+Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados en la nube. El detalle del esquema está en [`esquema.md`](esquema.md).
 
 | Archivo | Qué hace |
 |---|---|
@@ -18,6 +18,12 @@ Todos son idempotentes (se pueden volver a correr). Ya están aplicados en la nu
 | `07_comunidad_comuna.sql` | Pestañas Hoy, Actividad y Ranking de Comunidad (`usuario.comuna`, `usuario.oculto_ranking`). |
 | `08_seed_beneficios_servicios.sql` | Datos de ejemplo: 6 beneficios y 6 servicios de recolectores (ficticios). |
 | `09_seguridad.sql` | Quita `_racha` a `authenticated`, bloquea el beneficio al canjear y al usuario al calificar, y revoca la escritura directa en tablas. |
+| `10_restricciones_indices.sql` | Fase 1 (F1-02/F1-03): CHECK de rangos (lat/lng, puntos, colores `#RRGGBB`, fechas), un solo dueño por movimiento, correo único sin importar mayúsculas, un logro por usuario e índices en claves foráneas y filtros del panel. |
+| `11_auditoria_login.sql` | Fase 1 (F1-04): tabla `auditoria`, `registrar_auditoria()`, `usuario.intentos_fallidos` / `bloqueado_hasta` y cierre de las tablas internas de la API web. |
+| `12_tablas_panel.sql` | Fase 1 (F1-05): `nivel`, `sugerencia_punto`, `punto_qr` (QR y secreto rotable), `mision`, `meta_comuna`, validación de depósitos, moderación de comentarios, horario y contacto del punto. |
+| `13_funciones_panel.sql` | Fase 1 (F1-06): vista `saldo_usuario`, `saldo_de()` y funciones del panel (`api_revisar_reciclaje`, `api_validar_canje`, `api_cancelar_canje`, `api_repartir_puntos_comunidad`, `api_rotar_qr`). |
+| `14_seed_catalogos.sql` | Fase 1 (F1-07): roles, iconos de categorías, niveles y elementos de avatar por defecto. |
+| `15_puntos_cercanos.sql` | Deja en el repositorio la versión de `app_puntos_cercanos` que ya estaba en la nube: el mapa nunca muestra puntos fuera de servicio. |
 
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
@@ -26,6 +32,45 @@ supabase db query --linked --project-ref shkdlkbhpkbrfxemctdj -f <ruta absoluta>
 ```
 
 `pruebas/` tiene pruebas de humo que crean un usuario de prueba y terminan con `ROLLBACK` (no dejan datos).
+
+`pruebas/prueba_fase1.sql` prueba 10..14: duplicados y valores fuera de rango, camino feliz, saldo insuficiente, doble envío, permisos y auditoría.
+
+## Datos de demostración y reinicio de una base de desarrollo
+
+`datos_demo/datos_demo.sql` carga 6 usuarios, 30 puntos, reciclajes (algunos en revisión), canjes, reportes, calificaciones y 2 comunidades. **No se corre en la nube compartida** (tiene usuarios reales): es para una base local o de desarrollo. Volver a correrlo borra la demo anterior y la crea de nuevo.
+
+### Crear la base desde cero (F1-01)
+
+`esquema_base.sql` es el volcado del esquema `public` de la nube (estructura, sin datos). `crear_base.ps1` lo corre junto con `00..15`, los datos demo y las pruebas, con un solo comando. Necesita Docker Desktop abierto:
+
+```powershell
+supabase start                                   # en una carpeta con supabase/config.toml (puede ser otra)
+.\crear_base.ps1 -Demo                           # desde esta carpeta
+```
+
+Para reiniciar la base de desarrollo: `supabase db reset` (la deja vacía) y volver a correr `.\crear_base.ps1 -Demo`. El script se niega a correr contra la nube.
+
+Para regenerar `esquema_base.sql` después de cambiar la nube (solo lee):
+
+```
+supabase db dump --linked --project-ref shkdlkbhpkbrfxemctdj -s public -f esquema_base.sql
+```
+
+(y volver a poner el comentario de cabecera).
+
+## Administrador del panel
+
+Hay un solo rol de panel: `administrador`. No se crea por SQL porque es una cuenta de Supabase Auth y la contraseña no puede quedar en el repositorio:
+
+1. Crear la cuenta con correo y contraseña (Supabase → *Authentication → Users → Add user*, o registrarse desde la APK). El trigger crea su fila en `usuario`.
+2. Asignarle el rol:
+
+   ```sql
+   insert into usuario_rol (usuario_id, rol_id)
+   select u.usuario_id, r.rol_id from usuario u, rol r
+    where u.correo_electronico = '<correo>' and r.nombre = 'administrador'
+   on conflict do nothing;
+   ```
 
 ## Reglas
 
@@ -53,4 +98,4 @@ supabase db query --linked --project-ref shkdlkbhpkbrfxemctdj -f <ruta absoluta>
 
 ## Lo que no existe en este esquema (oculto en la app)
 
-Sugerir puntos nuevos, misiones semanales, sorpresa diaria, congeladores de racha y el flujo de depósito con QR en el punto.
+Sorpresa diaria y congeladores de racha. Desde 12_tablas_panel ya existen las tablas para sugerir puntos (`sugerencia_punto`), misiones (`mision`) y el QR de cada punto (`punto_qr`), pero la app todavía no las usa: siguen ocultas hasta que se agreguen sus funciones `app_*`.
