@@ -4,7 +4,7 @@ Proyecto Supabase `shkdlkbhpkbrfxemctdj` (us-east-1). Su esquema de 31 tablas en
 
 ## Orden de aplicación
 
-Todos son idempotentes (se pueden volver a correr). Ya están aplicados en la nube.
+Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados en la nube. El detalle del esquema está en [`esquema.md`](esquema.md).
 
 | Archivo | Qué hace |
 |---|---|
@@ -18,6 +18,11 @@ Todos son idempotentes (se pueden volver a correr). Ya están aplicados en la nu
 | `07_comunidad_comuna.sql` | Pestañas Hoy, Actividad y Ranking de Comunidad (`usuario.comuna`, `usuario.oculto_ranking`). |
 | `08_seed_beneficios_servicios.sql` | Datos de ejemplo: 6 beneficios y 6 servicios de recolectores (ficticios). |
 | `09_seguridad.sql` | Quita `_racha` a `authenticated`, bloquea el beneficio al canjear y al usuario al calificar, y revoca la escritura directa en tablas. |
+| `10_restricciones_indices.sql` | Fase 1 (F1-02/F1-03): CHECK de rangos (lat/lng, puntos, colores `#RRGGBB`, fechas), un solo dueño por movimiento, correo único sin importar mayúsculas, un logro por usuario e índices en claves foráneas y filtros del panel. |
+| `11_auditoria_login.sql` | Fase 1 (F1-04): tabla `auditoria`, `registrar_auditoria()`, `usuario.intentos_fallidos` / `bloqueado_hasta` y cierre de las tablas internas de la API web. |
+| `12_tablas_panel.sql` | Fase 1 (F1-05): `nivel`, `sugerencia_punto`, `punto_qr` (QR y secreto rotable), `mision`, `meta_comuna`, validación de depósitos, moderación de comentarios, horario y contacto del punto. |
+| `13_funciones_panel.sql` | Fase 1 (F1-06): vista `saldo_usuario`, `saldo_de()` y funciones del panel (`api_revisar_reciclaje`, `api_validar_canje`, `api_cancelar_canje`, `api_repartir_puntos_comunidad`, `api_rotar_qr`). |
+| `14_seed_catalogos.sql` | Fase 1 (F1-07): roles, iconos de categorías, niveles y elementos de avatar por defecto. |
 
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
@@ -26,6 +31,32 @@ supabase db query --linked --project-ref shkdlkbhpkbrfxemctdj -f <ruta absoluta>
 ```
 
 `pruebas/` tiene pruebas de humo que crean un usuario de prueba y terminan con `ROLLBACK` (no dejan datos).
+
+`pruebas/prueba_fase1.sql` prueba 10..14: duplicados y valores fuera de rango, camino feliz, saldo insuficiente, doble envío, permisos y auditoría.
+
+## Datos de demostración y reinicio de una base de desarrollo
+
+`datos_demo/datos_demo.sql` carga 6 usuarios, 30 puntos, reciclajes (algunos en revisión), canjes, reportes, calificaciones y 2 comunidades. **No se corre en la nube compartida** (tiene usuarios reales): es para una base local o de desarrollo. Volver a correrlo borra la demo anterior y la crea de nuevo.
+
+Para dejar una base de desarrollo desde cero (Supabase local con Docker):
+
+1. `supabase start` en una carpeta con el esquema base de Rebin (`backend/supabase/migrations/20261003035059_remote_schema.sql`) y `supabase db reset`.
+2. Correr en orden `00_tipos.sql` … `14_seed_catalogos.sql` contra esa base (`supabase db query -f <ruta>` sin `--linked`).
+3. Correr `datos_demo/datos_demo.sql`.
+
+## Administrador del panel
+
+Hay un solo rol de panel: `administrador`. No se crea por SQL porque es una cuenta de Supabase Auth y la contraseña no puede quedar en el repositorio:
+
+1. Crear la cuenta con correo y contraseña (Supabase → *Authentication → Users → Add user*, o registrarse desde la APK). El trigger crea su fila en `usuario`.
+2. Asignarle el rol:
+
+   ```sql
+   insert into usuario_rol (usuario_id, rol_id)
+   select u.usuario_id, r.rol_id from usuario u, rol r
+    where u.correo_electronico = '<correo>' and r.nombre = 'administrador'
+   on conflict do nothing;
+   ```
 
 ## Reglas
 
@@ -53,4 +84,4 @@ supabase db query --linked --project-ref shkdlkbhpkbrfxemctdj -f <ruta absoluta>
 
 ## Lo que no existe en este esquema (oculto en la app)
 
-Sugerir puntos nuevos, misiones semanales, sorpresa diaria, congeladores de racha y el flujo de depósito con QR en el punto.
+Sorpresa diaria y congeladores de racha. Desde 12_tablas_panel ya existen las tablas para sugerir puntos (`sugerencia_punto`), misiones (`mision`) y el QR de cada punto (`punto_qr`), pero la app todavía no las usa: siguen ocultas hasta que se agreguen sus funciones `app_*`.
