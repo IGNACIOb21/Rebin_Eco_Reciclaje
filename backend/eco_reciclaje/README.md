@@ -29,6 +29,8 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `19_moderacion_calificaciones.sql` | F3-11: tabla de alertas únicas por usuario/comentario y `id` en `app_opiniones_punto`, manteniendo ocultos fuera de la app. Solo local; pendiente de aplicar. |
 | `20_notificacion_sugerencia.sql` | F4-07: agrega `sugerencia_punto` al tipo de notificación para avisar al usuario al aprobar o rechazar. Ejecutar fuera de transacción; pendiente de aplicar. |
 | `21_eventos_cupos.sql` | F3-16: añade lugar y cupos opcionales a `evento_reciclaje` sin alterar eventos anteriores. Pendiente de aplicar. |
+| `22_tipo_recompensa_mision.sql` | F3-13: añade `recompensa_mision` al enum de movimientos. Ejecutar y confirmar por separado antes de 23; pendiente de aplicar. |
+| `23_misiones_app.sql` | F3-13: reemplaza la lista vacía de misiones de la app, añade progreso semanal y reclamo único con pago transaccional. Pendiente de aplicar. |
 
 `pruebas/prueba_alertas_mantenimiento.sql` comprueba columnas e índice F3-10,
 termina en `ROLLBACK` y no crea reportes ni modifica tickets existentes.
@@ -38,6 +40,17 @@ visibles y que un comentario oculto desaparezca de la app; termina en `ROLLBACK`
 pueda insertar en `notificacion` y termina en `ROLLBACK`.
 `pruebas/prueba_eventos_cupos.sql` comprueba columnas y restricción del
 aforo; termina en `ROLLBACK`.
+`pruebas/prueba_misiones_app.sql` comprueba funciones, permisos y clave
+semanal; termina en `ROLLBACK`. La prueba de flujo y concurrencia se ejecuta
+además con PostgreSQL temporal desde el backend API.
+
+**Misiones de la app:** `23_misiones_app.sql` reemplaza el stub vacío de
+`app_misiones_semana()` y crea `app_reclamar_mision(integer)`. Usa semanas
+de lunes a lunes en `America/Santiago`, pagos únicos por usuario, misión y
+semana, y `puntos + bonus` como recompensa. Un escaneo se cuenta como
+`reciclaje` aprobado sin punto; un depósito como reciclaje aprobado con punto.
+Esa distinción deberá verificarse contra el SQL definitivo de registro de
+escaneos y depósitos de F2 antes de aplicar en el entorno compartido.
 
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
