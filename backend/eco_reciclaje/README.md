@@ -28,6 +28,7 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `18_alertas_mantenimiento.sql` | F3-10: administrador asignado, fecha de asignación y estado previo del punto; índice único por reporte e índice para la bandeja. Preparado localmente, no aplicado al entorno compartido. |
 | `19_moderacion_calificaciones.sql` | F3-11: tabla de alertas únicas por usuario/comentario y `id` en `app_opiniones_punto`, manteniendo ocultos fuera de la app. Solo local; pendiente de aplicar. |
 | `20_notificacion_sugerencia.sql` | F4-07: agrega `sugerencia_punto` al tipo de notificación para avisar al usuario al aprobar o rechazar. Ejecutar fuera de transacción; pendiente de aplicar. |
+| `21_eventos_cupos.sql` | F3-16: añade lugar y cupos opcionales a `evento_reciclaje` sin alterar eventos anteriores. Pendiente de aplicar. |
 
 `pruebas/prueba_alertas_mantenimiento.sql` comprueba columnas e índice F3-10,
 termina en `ROLLBACK` y no crea reportes ni modifica tickets existentes.
@@ -35,6 +36,8 @@ termina en `ROLLBACK` y no crea reportes ni modifica tickets existentes.
 visibles y que un comentario oculto desaparezca de la app; termina en `ROLLBACK`.
 `pruebas/prueba_notificacion_sugerencia.sql` comprueba que el nuevo tipo se
 pueda insertar en `notificacion` y termina en `ROLLBACK`.
+`pruebas/prueba_eventos_cupos.sql` comprueba columnas y restricción del
+aforo; termina en `ROLLBACK`.
 
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
