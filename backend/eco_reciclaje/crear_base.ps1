@@ -30,6 +30,7 @@ if ($Demo) { $archivos += "datos_demo/datos_demo.sql" }
 $archivos += "pruebas/prueba_seguridad.sql", "pruebas/prueba_fase1.sql"
 $archivos += "pruebas/prueba_beneficios_vigencia.sql"
 $archivos += "pruebas/prueba_alertas_mantenimiento.sql"
+$archivos += "pruebas/prueba_moderacion_calificaciones.sql"
 
 # Copia los SQL al contenedor (así psql los lee en UTF-8, sin pasar por la consola).
 docker exec $Contenedor rm -rf /tmp/eco_reciclaje | Out-Null
