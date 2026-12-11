@@ -25,6 +25,7 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `14_seed_catalogos.sql` | Fase 1 (F1-07): roles, iconos de categorías, niveles y elementos de avatar por defecto. |
 | `15_puntos_cercanos.sql` | Deja en el repositorio la versión de `app_puntos_cercanos` que ya estaba en la nube: el mapa nunca muestra puntos fuera de servicio. |
 | `17_beneficios_vigencia.sql` | F3-09: URL de imagen y fechas opcionales de beneficios, restricciones de formato/rango, catálogo de la app limitado a beneficios vigentes y bloqueo de nuevos canjes fuera de fecha. Preparado localmente; pendiente de aplicar al entorno compartido. |
+| `18_alertas_mantenimiento.sql` | F3-10: administrador asignado, fecha de asignación y estado previo del punto; índice único por reporte e índice para la bandeja. Preparado localmente, no aplicado al entorno compartido. |
 
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
