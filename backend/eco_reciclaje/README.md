@@ -31,6 +31,7 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `21_eventos_cupos.sql` | F3-16: añade lugar y cupos opcionales a `evento_reciclaje` sin alterar eventos anteriores. Pendiente de aplicar. |
 | `22_tipo_recompensa_mision.sql` | F3-13: añade `recompensa_mision` al enum de movimientos. Ejecutar y confirmar por separado antes de 23; pendiente de aplicar. |
 | `23_misiones_app.sql` | F3-13: reemplaza la lista vacía de misiones de la app, añade progreso semanal y reclamo único con pago transaccional. Pendiente de aplicar. |
+| `24_config_gamificacion.sql` | F3-13: instala los ajustes globales de máximo visible (1–50) y bonus habilitado, y los aplica a lista y reclamo de la app; requiere 22 y 23. Pendiente de aplicar. |
 
 `pruebas/prueba_alertas_mantenimiento.sql` comprueba columnas e índice F3-10,
 termina en `ROLLBACK` y no crea reportes ni modifica tickets existentes.
@@ -43,6 +44,8 @@ aforo; termina en `ROLLBACK`.
 `pruebas/prueba_misiones_app.sql` comprueba funciones, permisos y clave
 semanal; termina en `ROLLBACK`. La prueba de flujo y concurrencia se ejecuta
 además con PostgreSQL temporal desde el backend API.
+`pruebas/prueba_config_gamificacion.sql` revisa los valores tipados y
+que `authenticated` no lea directamente la tabla; termina en `ROLLBACK`.
 
 **Misiones de la app:** `23_misiones_app.sql` reemplaza el stub vacío de
 `app_misiones_semana()` y crea `app_reclamar_mision(integer)`. Usa semanas
