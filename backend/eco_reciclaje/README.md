@@ -27,6 +27,9 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `17_beneficios_vigencia.sql` | F3-09: URL de imagen y fechas opcionales de beneficios, restricciones de formato/rango, catálogo de la app limitado a beneficios vigentes y bloqueo de nuevos canjes fuera de fecha. Preparado localmente; pendiente de aplicar al entorno compartido. |
 | `18_alertas_mantenimiento.sql` | F3-10: administrador asignado, fecha de asignación y estado previo del punto; índice único por reporte e índice para la bandeja. Preparado localmente, no aplicado al entorno compartido. |
 
+`pruebas/prueba_alertas_mantenimiento.sql` comprueba columnas e índice F3-10,
+termina en `ROLLBACK` y no crea reportes ni modifica tickets existentes.
+
 Para aplicarlos con la CLI (sesión iniciada con `supabase login`), usando rutas absolutas:
 
 ```
