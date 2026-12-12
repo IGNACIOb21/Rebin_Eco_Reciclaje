@@ -33,6 +33,7 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `23_misiones_app.sql` | F3-13: reemplaza la lista vacía de misiones de la app, añade progreso semanal y reclamo único con pago transaccional. Pendiente de aplicar. |
 | `24_config_gamificacion.sql` | F3-13: instala los ajustes globales de máximo visible (1–50) y bonus habilitado, y los aplica a lista y reclamo de la app; requiere 22 y 23. Pendiente de aplicar. |
 | `25_eventos_aforo.sql` | F3-16: serializa las inscripciones concurrentes por evento y evita reducir cupos bajo inscritos. Requiere 21; pendiente de aplicar. |
+| `26_meta_comuna_app.sql` | F3-13/F4-12: conecta `meta_comuna` con `app_comunidad_hoy` y cuenta solo artículos aprobados del mes local de Chile. Requiere 07 y 12; pendiente de aplicar. |
 
 `pruebas/prueba_alertas_mantenimiento.sql` comprueba columnas e índice F3-10,
 termina en `ROLLBACK` y no crea reportes ni modifica tickets existentes.
@@ -50,6 +51,9 @@ que `authenticated` no lea directamente la tabla; termina en `ROLLBACK`.
 `pruebas/prueba_eventos_aforo.sql` revisa que existan ambos triggers; termina
 en `ROLLBACK`. La concurrencia se prueba además con PostgreSQL temporal
 desde la API backend.
+`pruebas/prueba_meta_comuna_app.sql` comprueba la función y sus permisos;
+termina en `ROLLBACK`. El cálculo y el mes local se prueban además en
+PostgreSQL temporal desde la API backend.
 
 **Misiones de la app:** `23_misiones_app.sql` reemplaza el stub vacío de
 `app_misiones_semana()` y crea `app_reclamar_mision(integer)`. Usa semanas
