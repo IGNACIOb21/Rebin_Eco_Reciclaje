@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../repositories/comunidad_por_defecto.dart';
 import '../repositories/comunidad_repository.dart';
+import '../repositories/eventos_por_defecto.dart';
+import '../repositories/eventos_repository.dart';
 import '../repositories/retos_por_defecto.dart';
 import '../repositories/retos_repository.dart';
 import '../state/perfil_local_controller.dart';
 import '../theme/app_theme.dart';
 import 'comunidad_pestanas.dart';
+import 'eventos_screen.dart';
 import 'grupos_comunidad.dart';
 import 'personalizar_perfil_sheet.dart';
 
@@ -20,8 +23,9 @@ class ComunidadScreen extends StatelessWidget {
 
   /// Solo para tests: por defecto [retosPorDefecto].
   final RetosRepository? retos;
+  final EventosRepository? eventos;
 
-  const ComunidadScreen({super.key, this.repositorio, this.retos});
+  const ComunidadScreen({super.key, this.repositorio, this.retos, this.eventos});
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +48,18 @@ class ComunidadScreen extends StatelessWidget {
                       child: Text(
                         'Comunidad',
                         style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('comunidad-eventos'),
+                      tooltip: 'Eventos de reciclaje',
+                      icon: const Icon(Icons.event_outlined),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => EventosScreen(
+                            repositorio: eventos ?? eventosPorDefecto(),
+                          ),
+                        ),
                       ),
                     ),
                     // La comuna sale del perfil local; se cambia ahí.
