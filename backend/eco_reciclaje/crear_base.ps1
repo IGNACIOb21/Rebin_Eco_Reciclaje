@@ -37,6 +37,7 @@ $archivos += "pruebas/prueba_misiones_app.sql"
 $archivos += "pruebas/prueba_config_gamificacion.sql"
 $archivos += "pruebas/prueba_eventos_aforo.sql"
 $archivos += "pruebas/prueba_meta_comuna_app.sql"
+$archivos += "pruebas/prueba_eventos_app.sql"
 
 # Copia los SQL al contenedor (así psql los lee en UTF-8, sin pasar por la consola).
 docker exec $Contenedor rm -rf /tmp/eco_reciclaje | Out-Null
