@@ -36,7 +36,8 @@ as $$
           select et as etiqueta, count(*) as cantidad
             from public.calificacion_punto cp, unnest(cp.etiquetas) et
            where cp.punto_reciclaje_id = p_id_punto
-           group by et
+             and cp.estado_moderacion <> 'oculto'
+            group by et
         ) e
     ), '[]'::jsonb),
     'opiniones', coalesce((
