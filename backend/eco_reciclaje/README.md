@@ -24,9 +24,9 @@ Todos son idempotentes (se pueden volver a correr). 00..09 ya están aplicados e
 | `13_funciones_panel.sql` | Fase 1 (F1-06): vista `saldo_usuario`, `saldo_de()` y funciones del panel (`api_revisar_reciclaje`, `api_validar_canje`, `api_cancelar_canje`, `api_repartir_puntos_comunidad`, `api_rotar_qr`). |
 | `14_seed_catalogos.sql` | Fase 1 (F1-07): roles, iconos de categorías, niveles y elementos de avatar por defecto. |
 | `15_puntos_cercanos.sql` | Deja en el repositorio la versión de `app_puntos_cercanos` que ya estaba en la nube: el mapa nunca muestra puntos fuera de servicio. |
-| `17_beneficios_vigencia.sql` | F3-09: URL de imagen y fechas opcionales de beneficios, restricciones de formato/rango, catálogo de la app limitado a beneficios vigentes y bloqueo de nuevos canjes fuera de fecha. Preparado localmente; pendiente de aplicar al entorno compartido. |
-| `18_alertas_mantenimiento.sql` | F3-10: administrador asignado, fecha de asignación y estado previo del punto; índice único por reporte e índice para la bandeja. Preparado localmente, no aplicado al entorno compartido. |
-| `19_moderacion_calificaciones.sql` | F3-11: tabla de alertas únicas por usuario/comentario y `id` en `app_opiniones_punto`; las opiniones ocultas tampoco contribuyen al conteo de etiquetas. Solo local; pendiente de aplicar. |
+| `17_beneficios_vigencia.sql` | F3-09: URL de imagen y fechas opcionales de beneficios, restricciones de formato/rango, catálogo de la app limitado a beneficios vigentes y bloqueo de nuevos canjes fuera de fecha. Preparado en la rama de Johan; pendiente de aplicar al entorno compartido. |
+| `18_alertas_mantenimiento.sql` | F3-10: administrador asignado, fecha de asignación y estado previo del punto; índice único por reporte e índice para la bandeja. Preparado en la rama de Johan, no aplicado al entorno compartido. |
+| `19_moderacion_calificaciones.sql` | F3-11: tabla de alertas únicas por usuario/comentario y `id` en `app_opiniones_punto`; las opiniones ocultas tampoco contribuyen al conteo de etiquetas. Pendiente de aplicar. |
 | `20_notificacion_sugerencia.sql` | F4-07: agrega `sugerencia_punto` al tipo de notificación para avisar al usuario al aprobar o rechazar. Ejecutar fuera de transacción; pendiente de aplicar. |
 | `21_eventos_cupos.sql` | F3-16: añade lugar y cupos opcionales a `evento_reciclaje` sin alterar eventos anteriores. Pendiente de aplicar. |
 | `22_tipo_recompensa_mision.sql` | F3-13: añade `recompensa_mision` al enum de movimientos. Ejecutar y confirmar por separado antes de 23; pendiente de aplicar. |
