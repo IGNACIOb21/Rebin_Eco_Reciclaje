@@ -1,70 +1,33 @@
-# RLS necesario para el Perfil (esquema remoto real)
+# Seguridad a nivel de fila (RLS) — Rebin
 
-El esquema real de la nube es el de `docs/esquema-remoto.md` del repo `rebin`
-(`usuarios`, `movimientos_puntos`, ...). Hoy la publishable key recibe `42501`
-(acceso denegado) en todas las tablas, así que **el Perfil de la APK no carga
-contra la base real hasta que el dueño aplique estas políticas**.
+Cómo lee y escribe la app móvil en la base **Proyecto_Eco_reciclaje**. El detalle completo está en **«Seguridad, autenticacion y control de acceso.docx»** y **«Modelo de datos y documentacion de la base de datos.docx»**.
 
-> La versión anterior de este documento tenía SQL para el esquema antiguo
-> (`usuario`, `movimiento_punto`, `auth_user_id`). Ese SQL falla en la base
-> real: no usarlo.
+> La versión anterior de este archivo trataba de las políticas de otra base (`usuarios`, `movimientos_puntos`, error `42501`). Ya no aplica: las políticas actuales están en `backend/eco_reciclaje/01_conexion_app.sql`, `09_seguridad.sql` y `esquema_base.sql`.
 
-## Qué hace la APK
+## Modelo
 
-`app/lib/repositories/usuario_repository_supabase.dart`, con sesión anónima o
-con correo (ambas usan el rol `authenticated`):
+- RLS activo en **todas** las tablas del esquema `public`.
+- No hay políticas de escritura y `09_seguridad.sql` revoca `INSERT`, `UPDATE` y `DELETE` para `anon` y `authenticated`: la app escribe **solo** con funciones `app_*` (`security definer`, `search_path` fijo).
+- `app_usuario_id()` traduce `auth.uid()` (uuid del JWT de Supabase) al `usuario_id` entero mediante `usuario.auth_id`.
 
-| Tabla | Operación | Filtro |
+## Políticas
+
+| Política | Regla | Tablas |
 |---|---|---|
-| `usuarios` | select de `id_usuario, correo_electronico, alias, fecha_creacion` | `id_usuario = auth.uid()` |
-| `usuarios` | update de `alias` (bienvenida) | `id_usuario = auth.uid()` |
-| `movimientos_puntos` | select de `tipo_referencia, cantidad, fecha` (suma el saldo) | `id_usuario = auth.uid()` |
-| `reciclajes`, `reportes_punto`, `logros_usuario` | conteo | `id_usuario = auth.uid()` |
+| `app_lectura_publica` (17) | `select` para `anon` y `authenticated`, `using (true)` | `beneficio_comunidad`, `canjeo_beneficio`, `categoria_residuo`, `comunidad`, `elemento_personalizado`, `entidad_administradora`, `evento_reciclaje`, `foro`, `logro`, `meta_comuna`, `meta_comunidad`, `mision`, `nivel`, `punto_categoria`, `punto_reciclaje`, `regla_puntuacion`, `rol` |
+| `app_lectura_propia` (15) | `select` para `authenticated`, `using (usuario_id = app_usuario_id())` | `calificacion_punto`, `canjeo`, `configuracion_usuario`, `distribucion_punto`, `elemento_usuario`, `evento_usuario`, `logro_usuario`, `miembro_comunidad`, `movimiento_punto`, `notificacion`, `reciclaje`, `reporte_punto`, `sugerencia_punto`, `usuario`, `usuario_rol` |
+| Sin política | Nadie las lee directo desde la app | `publicacion_foro`, `comentario_foro`, `servicio_tercero`, `ticket_mantenimiento`, `punto_qr`, `alerta_calificacion`, `mision_reclamo`, `config_gamificacion`, `codigo_verificacion`, `refresh_token`, `token_recuperacion`, `auditoria` |
 
-No hace falta:
-- **insert en `usuarios`**: la fila la crea el trigger `handle_new_auth_user` al registrarse, también en sesiones anónimas.
-- **escritura en `movimientos_puntos`**: los puntos se acreditan con funciones en Postgres o desde la Web API.
-- **la columna del nombre real**: el nombre va a `user_metadata.nombre` de Supabase Auth.
+Los datos de otros usuarios (ranking, actividad, miembros, opiniones) se exponen agregados o con alias a través de funciones `app_*`, nunca como filas completas.
 
-## SQL propuesto
+## Qué hace el Perfil de la app
 
-El archivo listo para el dueño es `20261008120000_rls_perfil_app.sql`, con
-destino `rebin/backend/remoto/`. No está en este repo: se manda aparte. Lo
-aplica el dueño en el SQL Editor; **nunca con `supabase db push` desde
-`backend/`**.
+`app/lib/repositories/usuario_repository_supabase.dart` (sesión anónima o con correo, ambas con rol `authenticated`):
 
-Resumen de lo que contiene:
+- Lee el perfil, el saldo y los últimos movimientos con `app_mi_perfil` (el saldo nunca se muestra negativo).
+- Guarda el alias con `app_guardar_alias`. Ocultarse del ranking usa `app_ocultar_ranking` (repositorio de comunidad).
+- Otros repositorios leen lo propio (reportes, canjes, postulaciones) con `app_mis_reportes`, `app_mis_canjes` y `app_mis_postulaciones`.
 
-```sql
-alter table public.usuarios enable row level security;  -- y las otras 4
+## Panel de administración
 
-create policy "usuarios_select_propio" on public.usuarios
-  for select to authenticated using (id_usuario = auth.uid());
-
-create policy "usuarios_update_propio" on public.usuarios
-  for update to authenticated
-  using (id_usuario = auth.uid()) with check (id_usuario = auth.uid());
-
-revoke update on public.usuarios from authenticated;
-grant update (alias, imagen_perfil_url) on public.usuarios to authenticated;
-
--- select de lo propio en movimientos_puntos, reciclajes, reportes_punto
--- y logros_usuario: using (id_usuario = auth.uid())
-```
-
-## Antes de aplicar
-
-- Revisar las políticas existentes con `pg_policies` (la consulta está al
-  inicio del `.sql`) para no duplicar ni chocar con nada.
-- Confirmar el `revoke update`: quita el UPDATE de tabla completa que Supabase
-  da por defecto a `authenticated`. A la Web API no le afecta (usa
-  `service_role`).
-- Revisar en el dashboard (Advisors → Security) que todas las tablas de
-  `public` tengan RLS activo: una tabla sin RLS queda abierta a cualquiera con
-  la publishable key, que va dentro de la APK.
-
-## Pendiente aparte
-
-- **Mapa**: la APK llama a la RPC `puntos_cercanos`, que no existe en la base
-  real. `api_puntos_cercanos_a` existe pero es solo `service_role`. Hay que
-  acordar con el dueño una función de cercanía que la APK pueda llamar.
+El panel **no** usa RLS ni la clave de Supabase: entra por la API web, que se conecta con un rol de servidor y exige el rol `administrador` en cada petición. Las tablas internas de la API (`refresh_token`, `codigo_verificacion`, `token_recuperacion`, `auditoria`) quedan cerradas a `anon` y `authenticated`.
