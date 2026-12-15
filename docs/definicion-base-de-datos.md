@@ -1,81 +1,43 @@
-# Definición de base de datos — Recircula
+# Definición de la base de datos — Rebin
 
-Este documento detalla el esquema de PostgreSQL/Supabase del proyecto: tipos, constraints y el estado de implementación de cada tabla. Complementa la descripción de alto nivel en `CLAUDE.md`.
+Resumen de la base **Proyecto_Eco_reciclaje** (Supabase/PostgreSQL, `shkdlkbhpkbrfxemctdj`, us-east-1), que comparten la app móvil y la API web. El detalle completo (diccionario de datos, enums, RLS, funciones, Storage y migraciones) está en **«Modelo de datos y documentacion de la base de datos.docx»**.
 
-## Implementado
+> La versión anterior de este archivo describía el esquema de la versión anterior de Rebin (`materiales`, `puntos_reciclaje` con `uuid`, base `telgqotqvjzobuucahca`). Ese esquema **no** es el de este proyecto.
 
-Migración: `backend/supabase/migrations/20260908232413_puntos_reciclaje.sql`. Datos de demostración: `backend/supabase/seed.sql` (49 puntos: 7 por comuna en Santiago, Providencia, Ñuñoa, La Reina, Las Condes, Peñalolén y Macul).
+## Dónde vive el esquema
 
-### `materiales`
+| Lugar | Qué contiene |
+|---|---|
+| `backend/eco_reciclaje/esquema_base.sql` | Volcado del esquema `public` de la nube (sin datos) |
+| `backend/eco_reciclaje/00_*.sql` … `15_*.sql` | SQL oficial aplicado en la nube |
+| `backend/eco_reciclaje/17_*.sql` … `27_*.sql` | Rama `integracion/eco-johan`: **pendiente de aplicar** a la base compartida |
+| `backend/eco_reciclaje/pruebas/` | Pruebas SQL que terminan en `ROLLBACK` |
+| `Backend_API-web_Eco-reciclaje/db/migrations/` | Migraciones de la API web (`0001`–`0016`): solo agregan lo que falta |
 
-Catálogo fijo de materiales aceptados.
+## Convenciones
 
-| Columna  | Tipo      | Constraints                  |
-|----------|-----------|-------------------------------|
-| `codigo` | `text`    | PK. Valores: `vidrio`, `papel`, `plastico`, `metal`, `pilas`, `latas`, `tetra_pak` |
-| `nombre` | `text`    | `not null` — etiqueta legible |
-| `orden`  | `smallint`| `not null default 0` — orden de despliegue en UI |
+- Tablas en singular y en español (`usuario`, `punto_reciclaje`, `movimiento_punto`), PK `<tabla>_id` entera.
+- Coordenadas `numeric(9,6)` sin PostGIS; distancia con haversine.
+- Fechas `timestamptz`; cortes diarios en `America/Santiago`.
+- El saldo no se guarda: es la suma de `movimiento_punto` (vista `saldo_usuario`).
+- Los scripts son idempotentes y solo agregan (columnas, tablas, índices).
 
-RLS: lectura pública (`select` para cualquiera). Sin políticas de escritura — el catálogo se modifica solo vía migraciones.
+## Tablas por dominio
 
-### `puntos_reciclaje`
+| Dominio | Tablas |
+|---|---|
+| Usuarios y acceso | `usuario`, `rol`, `usuario_rol`, `configuracion_usuario`, `codigo_verificacion`, `refresh_token`, `token_recuperacion` (API), `auditoria` |
+| Puntos de reciclaje | `entidad_administradora`, `punto_reciclaje`, `punto_qr`, `categoria_residuo`, `punto_categoria`, `sugerencia_punto` |
+| Reportes y moderación | `reporte_punto`, `ticket_mantenimiento`, `calificacion_punto`, `alerta_calificacion` (19) |
+| Reciclaje y puntos | `reciclaje`, `regla_puntuacion`, `movimiento_punto`, `distribucion_punto`, `nivel` |
+| Gamificación | `logro`, `logro_usuario`, `mision`, `mision_reclamo` (23), `config_gamificacion` (24), `elemento_personalizado`, `elemento_usuario` |
+| Beneficios | `canjeo_beneficio`, `canjeo` |
+| Comunidad | `comunidad`, `miembro_comunidad`, `meta_comunidad`, `beneficio_comunidad`, `meta_comuna`, `foro`, `publicacion_foro`, `comentario_foro` |
+| Eventos, notificaciones y servicios | `evento_reciclaje`, `evento_usuario`, `notificacion`, `servicio_tercero` |
 
-| Columna                  | Tipo                        | Constraints |
-|---------------------------|------------------------------|-------------|
-| `id`                       | `uuid`                       | PK, `default gen_random_uuid()` |
-| `nombre`                   | `text`                       | `not null` |
-| `direccion`                | `text`                       | nullable |
-| `comuna`                   | `text`                       | `not null` — texto libre, no enum (indexada) |
-| `lat`                      | `double precision`           | `not null`, `check between -90 and 90` |
-| `lng`                      | `double precision`           | `not null`, `check between -180 and 180` |
-| `geog`                     | `geography(point,4326)`      | columna generada (`generated always as ... stored`) desde `lat`/`lng`, indexada con GiST — es la que usa PostGIS para distancia/radio |
-| `fuente`                   | `text`                       | `not null default 'comunidad'`, `check in ('oficial','comunidad')` |
-| `estado_actual`            | `text`                       | `not null default 'disponible'`, `check in ('disponible','lleno','danado','sin_senalizacion','mal_mantenimiento','fuera_de_uso')` |
-| `calificacion_promedio`    | `numeric(2,1)`               | `not null default 0`, `check between 0 and 5` |
-| `num_calificaciones`       | `integer`                    | `not null default 0`, `check >= 0` |
-| `creado_por`               | `uuid`                       | FK → `auth.users(id)`, nullable |
-| `creado_en`                | `timestamptz`                | `not null default now()` |
+40 tablas de negocio en `main`, 43 con los scripts 17–27 y 44 con `token_recuperacion` de la API.
 
-**Simplificación deliberada:** `estado_actual`, `calificacion_promedio` y `num_calificaciones` viven denormalizados en esta tabla por ahora, en vez de derivarse de `reportes_estado`/`calificaciones` (ver sección Pendiente). Es correcto para el mapa/filtros de hoy; cuando se construyan esas features, estos campos pasan a calcularse (trigger o vista) a partir del historial real en vez de escribirse directo.
+## Acceso
 
-RLS: lectura pública; inserción solo si `auth.uid() is not null` (cualquier sesión autenticada, incluida anónima). Sin políticas de `update`/`delete` todavía.
-
-### `puntos_reciclaje_materiales`
-
-Relación muchos-a-muchos entre puntos y materiales.
-
-| Columna            | Tipo   | Constraints |
-|---------------------|--------|-------------|
-| `punto_id`           | `uuid` | FK → `puntos_reciclaje(id)` `on delete cascade` |
-| `material_codigo`    | `text` | FK → `materiales(codigo)` `on delete restrict` |
-
-PK compuesta `(punto_id, material_codigo)`. Índice adicional por `material_codigo` para filtrar por material eficientemente. RLS: lectura pública, inserción solo autenticado.
-
-### Función RPC `puntos_cercanos`
-
-```
-puntos_cercanos(
-  p_lat double precision,
-  p_lng double precision,
-  radio_km double precision default 5,
-  comuna_filtro text default null,
-  materiales_filtro text[] default null,
-  solo_disponibles boolean default false,
-  calificacion_minima numeric default 0
-) returns table (... , distancia_km double precision)
-```
-
-Calcula puntos dentro de `radio_km` de `(p_lat, p_lng)` usando `ST_DWithin`/`ST_Distance` sobre la columna `geog`, con filtros opcionales de comuna, materiales (coincide si el punto tiene al menos uno de los indicados), disponibilidad y calificación mínima. Ordena por distancia ascendente. **No está limitada a las 7 comunas de la demo** — `comuna_filtro` es un parámetro opcional de la función, no una restricción estructural; funciona con cualquier coordenada y cualquier comuna que exista en la tabla.
-
-Los parámetros llevan el prefijo `p_` para no colisionar con las columnas homónimas `lat`/`lng` de `puntos_reciclaje` (un choque real que causaba que la función midiera la distancia de cada punto consigo mismo — se detectó y corrigió validando la migración contra un Postgres+PostGIS descartable antes de darla por buena).
-
-`GRANT EXECUTE` a `anon` y `authenticated`.
-
-## Pendiente (diseño futuro, sin migración todavía)
-
-Tablas descritas en `CLAUDE.md` que no se necesitan para el mapa/filtros actual y cuyo esquema detallado se define cuando se construya cada feature:
-
-- **`usuarios`** — perfil de gamificación (device_id, email nullable, puntos_totales). `creado_por` en `puntos_reciclaje` referencia directamente `auth.users` de Supabase mientras tanto; esta tabla se suma cuando se implemente perfil/niveles con backend real.
-- **`reportes_estado`** — histórico de reportes por punto (categorías: disponible, lleno, dañado, sin señalización, mal mantenimiento, fuera de uso). Reemplazará el campo denormalizado `estado_actual`.
-- **`calificaciones`** — puntaje 1-5 por usuario y punto, único por `(punto, usuario)`. Reemplazará `calificacion_promedio`/`num_calificaciones` denormalizados.
-- **`transacciones_puntos`** — ledger de movimientos del sistema de puntos/niveles.
+- **App móvil:** clave publicable + JWT de Supabase. Lee bajo RLS (`app_lectura_publica`, `app_lectura_propia`) y escribe solo con funciones `app_*` (`security definer`). Ver [`rls-perfil.md`](rls-perfil.md).
+- **API web:** conexión de servidor (`DATABASE_URL`). Comprueba el rol `administrador` en cada petición y deja registro en `auditoria`. No usa las funciones `api_*` porque dependen de `auth.uid()`.
